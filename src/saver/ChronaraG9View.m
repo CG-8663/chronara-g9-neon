@@ -16,8 +16,7 @@
     IOSurfaceRef _surface;
     g9_saver_t _saver;
     g9_engine_t _telem;
-    NSDateFormatter *_fmtMnl;
-    NSDateFormatter *_fmtLon;
+    NSDateFormatter *_fmtLocal;
     NSDateFormatter *_fmtUtc;
     double _lastTs;
     uint64_t _frameCount;
@@ -101,12 +100,9 @@ static IOSurfaceRef create_saver_surface(int32_t w, int32_t h) {
         _telemetryLayer.contentsScale = 2.0;
         [self.layer addSublayer:_telemetryLayer];
 
-        _fmtMnl = [[NSDateFormatter alloc] init];
-        _fmtMnl.dateFormat = @"HH:mm:ss";
-        _fmtMnl.timeZone = [NSTimeZone timeZoneWithName:@"Asia/Manila"];
-        _fmtLon = [[NSDateFormatter alloc] init];
-        _fmtLon.dateFormat = @"HH:mm:ss";
-        _fmtLon.timeZone = [NSTimeZone timeZoneWithName:@"Europe/London"];
+        _fmtLocal = [[NSDateFormatter alloc] init];
+        _fmtLocal.dateFormat = @"HH:mm:ss";
+        _fmtLocal.timeZone = [NSTimeZone localTimeZone];
         _fmtUtc = [[NSDateFormatter alloc] init];
         _fmtUtc.dateFormat = @"HH:mm:ss";
         _fmtUtc.timeZone = [NSTimeZone timeZoneWithAbbreviation:@"UTC"];
@@ -174,17 +170,16 @@ static IOSurfaceRef create_saver_surface(int32_t w, int32_t h) {
             static NSArray<NSString *> *kTaglines = nil;
             if (!kTaglines) {
                 kTaglines = @[
-                    @"CHRONARA 432Hz  ·  TERVIT CHRONOMETER  ·  AARCH64 NEON",
-                    @"MODELMULE  ·  TENSORFOLD  ·  SOVEREIGN LOCAL AI",
-                    @"ODYSSEY G91F  ·  5120x1440  ·  ZERO-COPY UNIFIED MEMORY"
+                    @"CHRONARA 432Hz  ·  AARCH64 NEON  ·  APPLE SILICON",
+                    @"ZERO-COPY UNIFIED MEMORY  ·  60 FPS PHOSPHOR HORIZON",
+                    @"5120x1440 ULTRA-WIDE  ·  ZERO WEBKIT  ·  ZERO ELECTRON"
                 ];
             }
             NSDate *d = [NSDate date];
-            _clockLayer.string = [_fmtMnl stringFromDate:d];
+            _clockLayer.string = [_fmtLocal stringFromDate:d];
             NSUInteger idx = (NSUInteger)((_frameCount / 360) % kTaglines.count);
-            _subLayer.string = [NSString stringWithFormat:@"%@   |   LON %@   ·   UTC %@",
+            _subLayer.string = [NSString stringWithFormat:@"%@   |   UTC %@",
                                 kTaglines[idx],
-                                [_fmtLon stringFromDate:d],
                                 [_fmtUtc stringFromDate:d]];
             _telemetryLayer.string = [NSString stringWithFormat:
                 @"NEON 60 FPS (%u us/frame)  ·  CPU %.1f%%  ·  RAM %.1f/%.0f GB  ·  10G LAN %.1f MB/s",

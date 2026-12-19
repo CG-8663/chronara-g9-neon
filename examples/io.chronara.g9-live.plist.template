@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>io.chronara.g9-live</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>__HOME__/Library/Application Support/chronara/g9-live/chronara-g9-live</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>G9_BACKDROP_DIR</key><string>__HOME__/Pictures/chronara</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>5</integer>
+  <key>ProcessType</key><string>Background</string>
+  <key>StandardOutPath</key><string>/tmp/io.chronara.g9-live.out</string>
+  <key>StandardErrorPath</key><string>/tmp/io.chronara.g9-live.err</string>
+</dict>
+</plist>

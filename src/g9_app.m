@@ -95,9 +95,11 @@ static double now_us(void) {
     g9_surface_pair_t _lanSurf;
 
     g9_engine_t _eng;
-    NSDateFormatter *_fmtMnl;
-    NSDateFormatter *_fmtLon;
+    NSDateFormatter *_fmtTz1;
+    NSDateFormatter *_fmtTz2;
     NSDateFormatter *_fmtUtc;
+    NSString *_tz1Label;
+    NSString *_tz2Label;
     dispatch_source_t _timer;
     BOOL _sleeping;
     time_t _loadedMtime;
@@ -298,9 +300,9 @@ static double now_us(void) {
             _eng.last.mem_total_gb,
             _eng.last.lan_rx_mbps + _eng.last.lan_tx_mbps];
         _hudRightLayer.string = [NSString stringWithFormat:
-            @"LIVE CHRONOMETER  ·  MNL %@ PHT  |  LON %@  |  UTC %@",
-            [_fmtMnl stringFromDate:nowDate],
-            [_fmtLon stringFromDate:nowDate],
+            @"LIVE CLOCK  ·  %@ %@  |  %@ %@  |  UTC %@",
+            _tz1Label, [_fmtTz1 stringFromDate:nowDate],
+            _tz2Label, [_fmtTz2 stringFromDate:nowDate],
             [_fmtUtc stringFromDate:nowDate]];
         [CATransaction commit];
 
@@ -379,12 +381,25 @@ static CALayer *make_dirty_layer(int32_t x, int32_t topY, int32_t w, int32_t h) 
     [_backdropLayer addSublayer:_cpuSparkLayer];
     [_backdropLayer addSublayer:_lanSparkLayer];
 
-    _fmtMnl = [[NSDateFormatter alloc] init];
-    _fmtMnl.dateFormat = @"HH:mm:ss";
-    _fmtMnl.timeZone = [NSTimeZone timeZoneWithName:@"Asia/Manila"];
-    _fmtLon = [[NSDateFormatter alloc] init];
-    _fmtLon.dateFormat = @"HH:mm:ss";
-    _fmtLon.timeZone = [NSTimeZone timeZoneWithName:@"Europe/London"];
+    const char *envTz1 = getenv("G9_TZ1");
+    const char *envTz2 = getenv("G9_TZ2");
+    NSTimeZone *tz1 = (envTz1 && envTz1[0])
+        ? [NSTimeZone timeZoneWithName:[NSString stringWithUTF8String:envTz1]]
+        : [NSTimeZone localTimeZone];
+    if (!tz1) tz1 = [NSTimeZone localTimeZone];
+    NSTimeZone *tz2 = (envTz2 && envTz2[0])
+        ? [NSTimeZone timeZoneWithName:[NSString stringWithUTF8String:envTz2]]
+        : [NSTimeZone timeZoneWithName:@"Europe/London"];
+    if (!tz2) tz2 = [NSTimeZone timeZoneWithAbbreviation:@"UTC"];
+
+    _tz1Label = tz1.abbreviation ?: @"LOC";
+    _tz2Label = tz2.abbreviation ?: @"ALT";
+    _fmtTz1 = [[NSDateFormatter alloc] init];
+    _fmtTz1.dateFormat = @"HH:mm:ss";
+    _fmtTz1.timeZone = tz1;
+    _fmtTz2 = [[NSDateFormatter alloc] init];
+    _fmtTz2.dateFormat = @"HH:mm:ss";
+    _fmtTz2.timeZone = tz2;
     _fmtUtc = [[NSDateFormatter alloc] init];
     _fmtUtc.dateFormat = @"HH:mm:ss";
     _fmtUtc.timeZone = [NSTimeZone timeZoneWithAbbreviation:@"UTC"];

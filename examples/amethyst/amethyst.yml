@@ -1,0 +1,92 @@
+# Dual 50/50 Amethyst configuration for 32:9 super-ultrawide monitors (5120x1440)
+layouts:
+  - dual-50
+  - two-pane
+  - fullscreen
+
+# Two-key Ctrl+Option shortcuts (no 4-key hand cramps)
+mod1:
+  - control
+  - option
+
+mod2:
+  - option
+  - shift
+
+cycle-layout-backward: false
+toggle-tiling: false
+
+throw-space-left:
+  mod: mod1
+  key: left
+
+throw-space-right:
+  mod: mod1
+  key: right
+
+throw-space-1:
+  mod: mod1
+  key: "1"
+
+throw-space-2:
+  mod: mod1
+  key: "2"
+
+throw-space-3:
+  mod: mod1
+  key: "3"
+
+throw-space-4:
+  mod: mod1
+  key: "4"
+
+throw-space-5:
+  mod: mod1
+  key: "5"
+
+throw-space-6:
+  mod: mod1
+  key: "6"
+
+throw-space-7:
+  mod: mod1
+  key: "7"
+
+throw-space-8:
+  mod: mod1
+  key: "8"
+
+throw-space-9:
+  mod: mod1
+  key: "9"
+
+swap-main:
+  mod: mod1
+  key: enter
+
+cycle-layout:
+  mod: mod1
+  key: space
+
+toggle-float:
+  mod: mod1
+  key: t
+
+window-margins: true
+window-margin-size: 6
+smart-window-margins: false
+window-minimum-width: 400
+window-minimum-height: 300
+float-small-windows: true
+mouse-follows-focus: false
+focus-follows-mouse: false
+enables-layout-hud: true
+enables-layout-hud-on-space-change: true
+follow-space-thrown-windows: true
+restore-layouts-on-launch: true
+
+floating:
+  - com.apple.calculator
+  - com.apple.systempreferences
+  - com.apple.SystemProfiler
+  - com.apple.ActivityMonitor
