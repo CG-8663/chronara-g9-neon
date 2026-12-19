@@ -44,7 +44,11 @@ static IOSurfaceRef create_bgra_surface(int32_t w, int32_t h) {
         (id)kIOSurfaceAllocSize: @(bpr * (size_t)h),
         (id)kIOSurfacePixelFormat: @(kCVPixelFormatType_32BGRA)
     };
-    return IOSurfaceCreate((__bridge CFDictionaryRef)props);
+    IOSurfaceRef surf = IOSurfaceCreate((__bridge CFDictionaryRef)props);
+    if (surf) {
+        IOSurfaceSetValue(surf, kIOSurfaceColorSpace, kCGColorSpaceSRGB);
+    }
+    return surf;
 }
 
 static bool init_surface_pair(g9_surface_pair_t *p, int32_t w, int32_t h) {
@@ -81,7 +85,8 @@ static double now_us(void) {
     CALayer *_waveLayer;
     CALayer *_cpuSparkLayer;
     CALayer *_lanSparkLayer;
-    CATextLayer *_hudLayer;
+    CATextLayer *_hudLeftLayer;
+    CATextLayer *_hudRightLayer;
     CALayer *_secBeacon;
 
     g9_surface_pair_t _medSurf;
@@ -130,7 +135,7 @@ static double now_us(void) {
     if (!cropped) {
         return;
     }
-    CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
+    CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
     CGBitmapInfo bi = kCGBitmapByteOrder32Little | kCGImageAlphaPremultipliedFirst;
     CGContextRef ctx = CGBitmapContextCreate(dst, w, h, 8, w * 4, cs, bi);
     if (ctx) {
@@ -284,14 +289,16 @@ static double now_us(void) {
         _secBeacon.position = CGPointMake(sx, sy);
 
         NSDate *nowDate = [NSDate date];
-        _hudLayer.string = [NSString stringWithFormat:
-            @"NEON LIVE %u FPS (%u us)  ·  CPU %.1f%%  ·  RAM %.1f/%.0f GB  ·  10G LAN %.1f MB/s  ·  MNL %@  |  LON %@  |  UTC %@",
+        _hudLeftLayer.string = [NSString stringWithFormat:
+            @"NEON LIVE %u FPS (%u us)  ·  CPU %.1f%%  ·  RAM %.1f / %.0f GB  ·  10G LAN %.1f MB/s",
             _eng.last.target_fps,
             _eng.last.frame_us,
             _eng.last.cpu_pct,
             _eng.last.mem_used_gb,
             _eng.last.mem_total_gb,
-            _eng.last.lan_rx_mbps + _eng.last.lan_tx_mbps,
+            _eng.last.lan_rx_mbps + _eng.last.lan_tx_mbps];
+        _hudRightLayer.string = [NSString stringWithFormat:
+            @"LIVE CHRONOMETER  ·  MNL %@ PHT  |  LON %@  |  UTC %@",
             [_fmtMnl stringFromDate:nowDate],
             [_fmtLon stringFromDate:nowDate],
             [_fmtUtc stringFromDate:nowDate]];
@@ -343,7 +350,7 @@ static CALayer *make_dirty_layer(int32_t x, int32_t topY, int32_t w, int32_t h) 
                                           styleMask:NSWindowStyleMaskBorderless
                                             backing:NSBackingStoreBuffered
                                               defer:NO];
-    _window.level = CGWindowLevelForKey(kCGDesktopWindowLevelKey);
+    _window.level = CGWindowLevelForKey(kCGDesktopWindowLevelKey) + 1;
     _window.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces |
                                  NSWindowCollectionBehaviorStationary |
                                  NSWindowCollectionBehaviorIgnoresCycle;
@@ -358,9 +365,15 @@ static CALayer *make_dirty_layer(int32_t x, int32_t topY, int32_t w, int32_t h) 
     _backdropLayer.contentsGravity = kCAGravityResizeAspectFill;
 
     _medLayer = make_dirty_layer(G9_MED_X, G9_MED_Y, G9_MED_W, G9_MED_H);
+    _medLayer.cornerRadius = (CGFloat)G9_MED_W * 0.5;
+    _medLayer.masksToBounds = YES;
     _waveLayer = make_dirty_layer(G9_WAVE_X, G9_WAVE_Y, G9_WAVE_W, G9_WAVE_H);
     _cpuSparkLayer = make_dirty_layer(G9_CPU_SPARK_X, G9_CPU_SPARK_Y, G9_CPU_SPARK_W, G9_CPU_SPARK_H);
+    _cpuSparkLayer.cornerRadius = 6.0;
+    _cpuSparkLayer.masksToBounds = YES;
     _lanSparkLayer = make_dirty_layer(G9_LAN_SPARK_X, G9_LAN_SPARK_Y, G9_LAN_SPARK_W, G9_LAN_SPARK_H);
+    _lanSparkLayer.cornerRadius = 6.0;
+    _lanSparkLayer.masksToBounds = YES;
     [_backdropLayer addSublayer:_medLayer];
     [_backdropLayer addSublayer:_waveLayer];
     [_backdropLayer addSublayer:_cpuSparkLayer];
@@ -387,14 +400,23 @@ static CALayer *make_dirty_layer(int32_t x, int32_t topY, int32_t w, int32_t h) 
     _secBeacon.shadowOffset = CGSizeZero;
     [_backdropLayer addSublayer:_secBeacon];
 
-    _hudLayer = [CATextLayer layer];
-    _hudLayer.frame = CGRectMake(1460, frame.size.height - 52, 2200, 32);
-    _hudLayer.alignmentMode = kCAAlignmentCenter;
-    _hudLayer.font = (__bridge CFTypeRef)[NSFont monospacedSystemFontOfSize:17 weight:NSFontWeightSemibold];
-    _hudLayer.fontSize = 17.0;
-    _hudLayer.foregroundColor = [NSColor colorWithSRGBRed:0.96 green:0.72 blue:0.25 alpha:0.92].CGColor;
-    _hudLayer.contentsScale = screen ? screen.backingScaleFactor : 1.0;
-    [_backdropLayer addSublayer:_hudLayer];
+    _hudLeftLayer = [CATextLayer layer];
+    _hudLeftLayer.frame = CGRectMake(110, G9_FRAME_H - 94, 1470, 26);
+    _hudLeftLayer.alignmentMode = kCAAlignmentLeft;
+    _hudLeftLayer.font = (__bridge CFTypeRef)[NSFont monospacedSystemFontOfSize:16 weight:NSFontWeightSemibold];
+    _hudLeftLayer.fontSize = 16.0;
+    _hudLeftLayer.foregroundColor = [NSColor colorWithSRGBRed:0.13 green:0.83 blue:0.93 alpha:0.92].CGColor;
+    _hudLeftLayer.contentsScale = screen ? screen.backingScaleFactor : 1.0;
+    [_backdropLayer addSublayer:_hudLeftLayer];
+
+    _hudRightLayer = [CATextLayer layer];
+    _hudRightLayer.frame = CGRectMake(3540, G9_FRAME_H - 94, 1470, 26);
+    _hudRightLayer.alignmentMode = kCAAlignmentRight;
+    _hudRightLayer.font = (__bridge CFTypeRef)[NSFont monospacedSystemFontOfSize:16 weight:NSFontWeightSemibold];
+    _hudRightLayer.fontSize = 16.0;
+    _hudRightLayer.foregroundColor = [NSColor colorWithSRGBRed:0.96 green:0.72 blue:0.25 alpha:0.92].CGColor;
+    _hudRightLayer.contentsScale = screen ? screen.backingScaleFactor : 1.0;
+    [_backdropLayer addSublayer:_hudRightLayer];
 
     [self reloadBackdropIfNewer];
     g9_engine_sample_telemetry(&_eng, NO);

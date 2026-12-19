@@ -15,27 +15,27 @@
 #define G9_LUT_SIZE       (1U << G9_LUT_BITS)
 #define G9_LUT_MASK       (G9_LUT_SIZE - 1U)
 
-/* Exact top-down coordinates of the 4 animated NEON dirty rects. */
+/* Exact top-down coordinates of the 4 animated NEON dirty rects (zero panel overlap). */
 #define G9_MED_X          (2560 - 316)
 #define G9_MED_Y          (575 - 316)
 #define G9_MED_W          632
 #define G9_MED_H          632
 
 #define G9_WAVE_X         0
-#define G9_WAVE_Y         1308
+#define G9_WAVE_Y         1364
 #define G9_WAVE_W         5120
-#define G9_WAVE_H         132
+#define G9_WAVE_H         76
 #define G9_WAVE_COLS      (G9_WAVE_W / 2)
 
-#define G9_CPU_SPARK_X    138
-#define G9_CPU_SPARK_Y    344
-#define G9_CPU_SPARK_W    660
-#define G9_CPU_SPARK_H    44
+#define G9_CPU_SPARK_X    110
+#define G9_CPU_SPARK_Y    1314
+#define G9_CPU_SPARK_W    1470
+#define G9_CPU_SPARK_H    42
 
-#define G9_LAN_SPARK_X    840
-#define G9_LAN_SPARK_Y    344
-#define G9_LAN_SPARK_W    712
-#define G9_LAN_SPARK_H    44
+#define G9_LAN_SPARK_X    3540
+#define G9_LAN_SPARK_Y    1314
+#define G9_LAN_SPARK_W    1470
+#define G9_LAN_SPARK_H    42
 
 typedef struct {
     double   cpu_pct;

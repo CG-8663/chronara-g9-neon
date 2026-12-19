@@ -231,8 +231,8 @@ int g9_engine_init(g9_engine_t *eng) {
         eng->using_neon = false;
     }
 
-    eng->fill_bgra(eng->med_base, 0xFF0D0704U, (size_t)G9_MED_W * (size_t)G9_MED_H);
-    eng->fill_bgra(eng->wave_base, 0xFF0D0704U, (size_t)G9_WAVE_W * (size_t)G9_WAVE_H);
+    eng->fill_bgra(eng->med_base, 0xFF070B14U, (size_t)G9_MED_W * (size_t)G9_MED_H);
+    eng->fill_bgra(eng->wave_base, 0xFF070B14U, (size_t)G9_WAVE_W * (size_t)G9_WAVE_H);
 
     uint64_t mem_bytes = 0;
     size_t msz = sizeof(mem_bytes);
@@ -446,13 +446,12 @@ void g9_engine_render_medallion(g9_engine_t *eng, uint32_t *dst, size_t dst_stri
 }
 
 void g9_engine_render_wave(g9_engine_t *eng, uint32_t *dst, size_t dst_stride_px) {
-    if (eng == NULL || dst == NULL || eng->wave_base == NULL) {
+    if (eng == NULL || dst == NULL) {
         return;
     }
+    /* Clean obsidian-navy base via NEON fill (no frozen static wave ghosting). */
     for (int32_t y = 0; y < G9_WAVE_H; ++y) {
-        memcpy(&dst[(size_t)y * dst_stride_px],
-               &eng->wave_base[(size_t)y * (size_t)G9_WAVE_W],
-               (size_t)G9_WAVE_W * sizeof(uint32_t));
+        eng->fill_bgra(&dst[(size_t)y * dst_stride_px], 0xFF070B14U, (size_t)G9_WAVE_W);
     }
 
     /* Fixed-point Q16 phase increments across 1024-entry Q12 sine LUT (zero sin/cos). */
@@ -467,9 +466,9 @@ void g9_engine_render_wave(g9_engine_t *eng, uint32_t *dst, size_t dst_stride_px
     const uint32_t step3 = (step1 * 3U) / 2U;
 
     double act = eng->last.activity_score / 100.0;
-    int32_t amp_g = (int32_t)(16.0 + act * 28.0);
-    int32_t amp_g2 = (int32_t)((16.0 + act * 28.0) * 0.30);
-    int32_t amp_c = (int32_t)(12.0 + act * 22.0);
+    int32_t amp_g = (int32_t)(12.0 + act * 18.0);
+    int32_t amp_g2 = (int32_t)((12.0 + act * 18.0) * 0.30);
+    int32_t amp_c = (int32_t)(10.0 + act * 14.0);
 
     uint32_t a1 = p1_base;
     uint32_t a2 = p2_base;
@@ -479,8 +478,8 @@ void g9_engine_render_wave(g9_engine_t *eng, uint32_t *dst, size_t dst_stride_px
         int32_t s1 = lut[(a1 >> 16) & G9_LUT_MASK];
         int32_t s2 = lut[(a2 >> 16) & G9_LUT_MASK];
         int32_t s3 = lut[(a3 >> 16) & G9_LUT_MASK];
-        eng->y_gold[col] = (int16_t)(60 + ((s1 * amp_g + s2 * amp_g2) >> 12));
-        eng->y_cyan[col] = (int16_t)(68 + ((s3 * amp_c) >> 12));
+        eng->y_gold[col] = (int16_t)(34 + ((s1 * amp_g + s2 * amp_g2) >> 12));
+        eng->y_cyan[col] = (int16_t)(42 + ((s3 * amp_c) >> 12));
         a1 += step1;
         a2 += step2;
         a3 += step3;
@@ -488,9 +487,9 @@ void g9_engine_render_wave(g9_engine_t *eng, uint32_t *dst, size_t dst_stride_px
 
     /* Two batched AArch64 NEON ribbon passes instead of 17,920 per-pixel calls. */
     eng->glow_ribbon(dst, dst_stride_px, G9_WAVE_H,
-                     eng->y_gold, G9_WAVE_COLS, 0xFFAA7828U, 0xFF422E0EU);
+                     eng->y_gold, G9_WAVE_COLS, 0xFFD4982AU, 0xFF4A320EU);
     eng->glow_ribbon(dst, dst_stride_px, G9_WAVE_H,
-                     eng->y_cyan, G9_WAVE_COLS, 0xFF1491A5U, 0xFF0A3A44U);
+                     eng->y_cyan, G9_WAVE_COLS, 0xFF1AA4BEU, 0xFF0A3A48U);
 }
 
 void g9_engine_render_sparkline(g9_engine_t *eng,
@@ -503,35 +502,43 @@ void g9_engine_render_sparkline(g9_engine_t *eng,
         return;
     }
     const float *ring = is_lan ? eng->lan_ring : eng->cpu_ring;
-    uint32_t bg_bgra = 0xFF1A100AU;
-    uint32_t bar_glow = is_lan ? 0xFF41B8F5U : 0xFF30B8E8U;
+    /* BGRA8888: deep obsidian-navy card matching static panels (R=11,G=17,B=30). */
+    uint32_t bg_bgra = 0xFF0B111EU;
+    uint32_t border_bgra = 0xFF243450U;
+    /* BGRA8888: Chronara Gold for 10G LAN, Chronara Cyan for CPU %. */
+    uint32_t bar_glow = is_lan ? 0xFFC89028U : 0xFF1898B8U;
 
-    for (int32_t y = 0; y < box_h; ++y) {
-        eng->fill_bgra(&dst[(size_t)y * dst_stride_px], bg_bgra, (size_t)box_w);
+    eng->fill_bgra(&dst[0], border_bgra, (size_t)box_w);
+    for (int32_t y = 1; y < box_h - 1; ++y) {
+        uint32_t *row = &dst[(size_t)y * dst_stride_px];
+        eng->fill_bgra(row, bg_bgra, (size_t)box_w);
+        row[0] = border_bgra;
+        row[box_w - 1] = border_bgra;
     }
+    eng->fill_bgra(&dst[(size_t)(box_h - 1) * dst_stride_px], border_bgra, (size_t)box_w);
 
-    int32_t col_step = box_w / G9_SPARK_SAMPLES;
-    if (col_step < 1) {
-        col_step = 1;
+    int32_t col_step = (box_w - 8) / G9_SPARK_SAMPLES;
+    if (col_step < 2) {
+        col_step = 2;
     }
     for (size_t s = 0; s < G9_SPARK_SAMPLES; ++s) {
         size_t idx = (eng->ring_head + s) % G9_SPARK_SAMPLES;
         float v = ring[idx];
-        if (v < 2.0f) {
-            v = 2.0f;
+        if (v < 3.0f) {
+            v = 3.0f;
         }
         if (v > 100.0f) {
             v = 100.0f;
         }
-        int32_t bar_h = (int32_t)((v / 100.0f) * (float)(box_h - 6));
-        int32_t sx = (int32_t)s * col_step;
-        if (sx + col_step > box_w) {
+        int32_t bar_h = (int32_t)((v / 100.0f) * (float)(box_h - 8));
+        int32_t sx = 4 + (int32_t)s * col_step;
+        if (sx + col_step > box_w - 4) {
             break;
         }
-        int32_t y_start = box_h - 3 - bar_h;
-        for (int32_t y = y_start; y < box_h - 3; ++y) {
+        int32_t y_start = box_h - 4 - bar_h;
+        for (int32_t y = y_start; y < box_h - 4; ++y) {
             uint32_t *row = &dst[(size_t)y * dst_stride_px + (size_t)sx];
-            eng->add_glow_row(row, row, bar_glow, (size_t)col_step);
+            eng->add_glow_row(row, row, bar_glow, (size_t)(col_step - 1));
         }
     }
 }

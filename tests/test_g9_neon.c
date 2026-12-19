@@ -196,10 +196,14 @@ static void benchmark_full_frame(const char *label, bool force_scalar) {
         eng.lan_ring[i] = 15.0f + (float)((i * 3) % 70);
     }
 
-    uint32_t *med = (uint32_t *)aligned_alloc(64, (size_t)G9_MED_W * G9_MED_H * 4U);
-    uint32_t *wave = (uint32_t *)aligned_alloc(64, (size_t)G9_WAVE_W * G9_WAVE_H * 4U);
-    uint32_t *cpu = (uint32_t *)aligned_alloc(64, (size_t)G9_CPU_SPARK_W * G9_CPU_SPARK_H * 4U);
-    uint32_t *lan = (uint32_t *)aligned_alloc(64, (size_t)G9_LAN_SPARK_W * G9_LAN_SPARK_H * 4U);
+    size_t med_b = ((size_t)G9_MED_W * G9_MED_H * 4U + 63U) & ~63U;
+    size_t wave_b = ((size_t)G9_WAVE_W * G9_WAVE_H * 4U + 63U) & ~63U;
+    size_t cpu_b = ((size_t)G9_CPU_SPARK_W * G9_CPU_SPARK_H * 4U + 63U) & ~63U;
+    size_t lan_b = ((size_t)G9_LAN_SPARK_W * G9_LAN_SPARK_H * 4U + 63U) & ~63U;
+    uint32_t *med = (uint32_t *)aligned_alloc(64, med_b);
+    uint32_t *wave = (uint32_t *)aligned_alloc(64, wave_b);
+    uint32_t *cpu = (uint32_t *)aligned_alloc(64, cpu_b);
+    uint32_t *lan = (uint32_t *)aligned_alloc(64, lan_b);
     G9_CHECK(med && wave && cpu && lan);
 
     for (int i = 0; i < 10; ++i) {
