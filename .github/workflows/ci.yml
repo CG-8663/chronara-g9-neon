@@ -1,0 +1,29 @@
+name: Apple Silicon Build, ABI & NEON Tests
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-audit:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run ASan/UBSan, Differential Oracle, ABI Canary & Benchmarks
+        run: make test
+
+      - name: Build Live Wallpaper & Screen Saver Bundle
+        run: make all
+
+      - name: Verify Mach-O arm64 binaries never touch Darwin-reserved x18
+        run: |
+          for bin in chronara-g9-live ChronaraG9.saver/Contents/MacOS/ChronaraG9; do
+            if otool -tV "$bin" | grep -E '\b[xw]18\b'; then
+              echo "ERROR: $bin references reserved register x18"
+              exit 1
+            fi
+          done
+          echo "OK: Neither Mach-O binary references x18"

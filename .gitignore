@@ -1,0 +1,7 @@
+*.o
+*.dSYM/
+chronara-g9-live
+ChronaraG9.saver/
+test_g9_neon
+test_g9_neon_san
+.DS_Store
